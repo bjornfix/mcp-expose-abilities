@@ -3,7 +3,7 @@ Contributors: basicus
 Tags: mcp, ai, automation, content, rest-api
 Requires at least: 6.9
 Tested up to: 7.1
-Stable tag: 3.0.115
+Stable tag: 3.0.116
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -55,6 +55,9 @@ Install add-ons only when your site actually uses that product:
 * Store Locator: mcp-abilities-store-locator
 
 == Changelog ==
+
+= 3.0.116 =
+* Preserve translated content and Elementor data when patching a post or page.
 
 = 3.0.115 =
 * Add an optional native General Settings choice that suppresses only successful automatic update confirmations, preserving failure notifications and automatic update choices.
