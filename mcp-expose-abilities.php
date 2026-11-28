@@ -3,7 +3,7 @@
  * Plugin Name: MCP Expose Abilities
  * Plugin URI: https://devenia.com/plugins/mcp-expose-abilities/
  * Description: Core WordPress abilities for MCP. Content, menus, users, media, widgets, plugins, options, and system management. Add-on plugins available for Elementor, GeneratePress, Cloudflare, and filesystem operations.
- * Version: 3.0.115
+ * Version: 3.0.116
  * Author: basicus
  * Author URI: https://profiles.wordpress.org/basicus/
  * License: GPL-2.0+
@@ -932,6 +932,43 @@ function mcp_expose_schedule_translation_sibling_state_restore( array $snapshot,
 		);
 	}
 	return true;
+}
+
+/**
+ * Save validated patched content while keeping translations independent.
+ *
+ * @param WP_Post $post    Post or page being patched.
+ * @param string  $content Validated, unslashed block content.
+ * @return int|WP_Error WordPress update result.
+ */
+function mcp_expose_save_patched_content( WP_Post $post, string $content ) {
+	$post_id  = (int) $post->ID;
+	$snapshot = mcp_expose_capture_translation_sibling_state( $post_id );
+	$result   = 0;
+
+	try {
+		mcp_expose_normalize_assigned_template( $post_id, $post->post_type );
+
+		// Preserve block attribute escapes across WordPress storage hooks.
+		$result = wp_update_post(
+			array(
+				'ID'           => $post_id,
+				'post_content' => wp_slash( $content ),
+			),
+			true
+		);
+	} finally {
+		if ( ! empty( $snapshot['sibling_ids'] ) ) {
+			mcp_expose_restore_translation_sibling_state( $snapshot );
+			mcp_expose_schedule_translation_sibling_state_restore(
+				$snapshot,
+				$post_id === $result ? $post_id : 0,
+				array( 'post_content' )
+			);
+		}
+	}
+
+	return $result;
 }
 
 /**
@@ -6280,15 +6317,7 @@ function mcp_register_content_abilities(): void {
 						return array( 'success' => false, 'message' => esc_html( $content_write_preflight->get_error_message() ) );
 					}
 
-					mcp_expose_normalize_assigned_template( $post_id, (string) $page->post_type );
-
-					// wp_update_post() expects slashed input. Passing raw block
-					// markup makes downstream pre-insert guards see a different
-					// content hash from the write preflight above.
-					$result = wp_update_post( array(
-						'ID'           => $post_id,
-						'post_content' => wp_slash( $new_content ),
-					), true );
+					$result = mcp_expose_save_patched_content( $page, $new_content );
 
 					if ( is_wp_error( $result ) ) {
 						return array( 'success' => false, 'message' => esc_html( $result->get_error_message() ) );
@@ -7278,18 +7307,7 @@ function mcp_register_content_abilities(): void {
 							);
 						}
 
-						mcp_expose_normalize_assigned_template( $post_id, (string) $post->post_type );
-
-						// wp_update_post() expects slashed input. Passing raw block
-						// markup makes downstream pre-insert guards see a different
-						// content hash from the write preflight above.
-						$result = wp_update_post(
-							array(
-								'ID'           => $post_id,
-								'post_content' => wp_slash( $new_content ),
-							),
-							true
-						);
+						$result = mcp_expose_save_patched_content( $post, $new_content );
 
 					if ( is_wp_error( $result ) ) {
 						return array( 'success' => false, 'message' => esc_html( $result->get_error_message() ) );

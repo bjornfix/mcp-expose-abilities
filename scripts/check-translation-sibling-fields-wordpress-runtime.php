@@ -18,8 +18,14 @@ $read = static function ( int $id, array $fields ): array {
 	return $result;
 };
 $cleanup = static function () use ( &$ids ): void {
-	foreach ( $ids as $id ) { wp_delete_post( $id, true ); }
+	$remaining = array();
+	foreach ( $ids as $id ) {
+		wp_delete_post( $id, true );
+		clean_post_cache( $id );
+		if ( get_post( $id ) ) { $remaining[] = $id; }
+	}
 	$ids = array();
+	if ( $remaining ) { WP_CLI::error( 'Validation fixtures still exist: ' . implode( ', ', $remaining ) ); }
 };
 try {
 	foreach ( array( 'Source', 'Translation' ) as $label ) {
@@ -65,17 +71,83 @@ try {
 	$check( ! is_wp_error( $result ) && ! empty( $result['success'] ), 'Registered Content writer failed.' );
 	$check( $read( $translation, $fields ) === $expected, 'Registered Content writer corrupted the sibling before returning.' );
 	mcp_expose_schedule_translation_sibling_state_restore( array(), $translation, $sparse_fields );
-	register_shutdown_function( static function () use ( $translation, $fields, $expected, $read, $check, $cleanup, $provider ): void {
+
+	$original = '<!-- wp:paragraph --><p>Original C:\\guides</p><!-- /wp:paragraph -->';
+	$localized = '<!-- wp:paragraph --><p>Translated text</p><!-- /wp:paragraph -->';
+	$elementor = wp_json_encode( array( array( 'settings' => array( 'text' => 'Translated widget' ) ) ) );
+	$patch_pairs = array();
+	foreach ( array( 'post', 'page' ) as $type ) {
+		$pair = array();
+		foreach ( array( $original, $localized ) as $content ) {
+			$id = wp_insert_post(
+				wp_slash( array( 'post_type' => $type, 'post_status' => 'draft', 'post_title' => 'Patch validation ' . wp_generate_uuid4(), 'post_content' => $content ) ),
+				true
+			);
+			if ( is_wp_error( $id ) ) { throw new RuntimeException( $id->get_error_message() ); }
+			$ids[] = $id;
+			$pair[] = $id;
+		}
+		update_post_meta( $pair[1], '_elementor_data', $elementor );
+		$patch_pairs[ $pair[0] ] = array( 'translation' => $pair[1], 'type' => $type );
+	}
+	$patch_provider = static function ( array $siblings, int $id ) use ( $patch_pairs ): array {
+		return isset( $patch_pairs[ $id ] ) ? array( $patch_pairs[ $id ]['translation'] ) : $siblings;
+	};
+	add_filter( 'mcp_expose_translation_sibling_post_ids', $patch_provider, 999, 2 );
+	$patch_writes = array();
+	$sync_patch = static function ( int $id ) use ( $patch_pairs, $wpdb, &$patch_writes ): void {
+		if ( ! isset( $patch_pairs[ $id ] ) ) { return; }
+		$other = $patch_pairs[ $id ]['translation'];
+		$patch_writes[ $id ] = ( $patch_writes[ $id ] ?? 0 ) + 1;
+		$wpdb->update( $wpdb->posts, array( 'post_content' => '<p>Incidental source copy</p>' ), array( 'ID' => $other ) );
+		update_post_meta( $other, '_elementor_data', '[{"settings":{"text":"Incidental source widget"}}]' );
+	};
+	add_action( 'wp_after_insert_post', $sync_patch, 999, 1 );
+	add_action( 'shutdown', static function () use ( &$patch_writes, $sync_patch ): void {
+		foreach ( array_keys( $patch_writes ) as $source_id ) { $sync_patch( $source_id ); }
+	}, 999 );
+	$expected_patch = str_replace( 'Original', 'Corrected', $original );
+	$check_patch = static function ( int $source_id, int $other, string $target_content ) use ( $check, $read, $localized, $elementor ): void {
+		$check( $read( $source_id, array( 'post_content' ) )['post_content'] === $target_content, 'Patch did not preserve the exact expected source markup.' );
+		$check( $read( $other, array( 'post_content' ) )['post_content'] === $localized, 'Patch changed the translated body.' );
+		wp_cache_delete( $other, 'post_meta' );
+		$check( get_post_meta( $other, '_elementor_data', true ) === $elementor, 'Patch changed the translated Elementor data.' );
+	};
+	foreach ( $patch_pairs as $source_id => $case ) {
+		$ability = wp_get_ability( 'content/patch-' . $case['type'] );
+		$input = array( 'id' => $source_id, 'find' => 'Original', 'replace' => 'Corrected' );
+		$no_match = $ability->execute( array_replace( $input, array( 'find' => 'Absent text' ) ) );
+		$check( ! is_wp_error( $no_match ) && $no_match['success'] && 0 === $no_match['replacements'], 'No-match patch changed its result.' );
+		if ( 'post' === $case['type'] ) {
+			$dry_run = $ability->execute( $input + array( 'dry_run' => true ) );
+			$check( ! is_wp_error( $dry_run ) && $dry_run['success'] && $dry_run['dry_run'] && 1 === $dry_run['replacements'], 'Patch dry run changed its result.' );
+		}
+		$check_patch( $source_id, $case['translation'], $original );
+		$check( empty( $patch_writes[ $source_id ] ), 'A no-match or dry-run patch invoked the write hook.' );
+		$patch = $ability->execute( $input );
+		$check( ! is_wp_error( $patch ) && $patch['success'] && 1 === $patch['replacements'], 'Registered patch ability failed.' );
+		$check( 1 === ( $patch_writes[ $source_id ] ?? 0 ), 'The simulated sibling sync did not run.' );
+		$check_patch( $source_id, $case['translation'], $expected_patch );
+	}
+	remove_action( 'wp_after_insert_post', $sync_patch, 999 );
+
+	register_shutdown_function( static function () use ( $translation, $fields, $expected, $read, $check, $cleanup, $provider, $patch_provider, $patch_pairs, $check_patch, $expected_patch, &$patch_writes ): void {
 		try {
 			$check( $read( $translation, $fields ) === $expected, 'Deferred sibling/explicit-target restore corrupted native fields.' );
 			echo "PASS: unchanged, full, sparse/reordered, registered Content and deferred restoration preserve publication status, both dates, native integer fields and text in real WordPress storage.\n";
+			foreach ( $patch_pairs as $source_id => $case ) {
+				$check( 2 === $patch_writes[ $source_id ], 'The simulated shutdown sync did not run.' );
+				$check_patch( $source_id, $case['translation'], $expected_patch );
+			}
+			echo "PASS: post and page patches preserve exact block markup and translated body and Elementor data during save and shutdown sync.\n";
 		} finally {
 			remove_filter( 'mcp_expose_translation_sibling_post_ids', $provider, 999 );
+			remove_filter( 'mcp_expose_translation_sibling_post_ids', $patch_provider, 999 );
 			$cleanup();
 			echo "Sibling validation fixtures removed.\n";
 		}
 	} );
 } catch ( Throwable $error ) {
-	$cleanup();
-	throw $error;
+	register_shutdown_function( $cleanup );
+	WP_CLI::error( $error->getMessage() );
 }
