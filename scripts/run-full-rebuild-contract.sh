@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WORKSPACE_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
-PROXY_DIR="${PROXY_DIR:-${WORKSPACE_ROOT}/wordpress-mcp-proxy}"
-VPS="${VPS:-hetzner-vps}"
-DEV_PATH="${DEV_PATH:-/var/www/dev.devenia.com}"
+: "${PROXY_DIR:?Set PROXY_DIR to the proxy checkout}"
+: "${SITE:?Set SITE to the test site alias}"
+: "${VPS:?Set VPS to the test site SSH host}"
+: "${DEV_PATH:?Set DEV_PATH to the test WordPress directory}"
+[[ $VPS != -* && $DEV_PATH == /* && $DEV_PATH != *"'"* ]] || exit 2
 OLD_CONTENT='<!-- wp:generateblocks/container {"className":"fixture-designed-page"} --><div class="wp-block-generateblocks-container fixture-designed-page"><p>Old design</p></div><!-- /wp:generateblocks/container -->'
 NEW_CONTENT='<!-- wp:generateblocks/container {"className":"fixture-rebuilt-page"} --><div class="wp-block-generateblocks-container fixture-rebuilt-page"><p>New design</p></div><!-- /wp:generateblocks/container -->'
 PLAIN_CONTENT='<!-- wp:paragraph --><p>Accidental flattening</p><!-- /wp:paragraph -->'
@@ -20,7 +20,7 @@ trap cleanup EXIT
 
 run_ability() {
 	local params="$1"
-	(cd "$PROXY_DIR" && npm run --silent http:call -- execute_ability --site dev --ability content/update-page --params "$params")
+	(cd "$PROXY_DIR" && npm run --silent http:call -- execute_ability --site "$SITE" --ability content/update-page --params "$params")
 }
 
 rebuild_params="$(jq -cn --argjson id "$PAGE_ID" --arg content "$NEW_CONTENT" '{id:$id,content:$content,content_write_mode:"full_rebuild"}')"

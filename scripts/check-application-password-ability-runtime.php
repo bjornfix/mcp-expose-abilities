@@ -6,6 +6,7 @@
 declare( strict_types=1 );
 
 define( 'ABSPATH', __DIR__ . '/' );
+define( 'WP_PLUGIN_DIR', __DIR__ );
 
 final class WP_User {
 	public function __construct( public int $ID, public array $allcaps ) {}
@@ -50,6 +51,7 @@ function activate_plugin() {}
 function wp_update_plugins() {}
 function wp_generate_attachment_metadata() {}
 function wp_create_user() {}
+function get_current_screen() { return null; }
 
 final class Plugin_Upgrader {}
 final class WP_Ajax_Upgrader_Skin {}

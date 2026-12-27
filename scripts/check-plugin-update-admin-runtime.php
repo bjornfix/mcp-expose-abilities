@@ -44,12 +44,27 @@ function activate_plugin(): null { return null; }
 function wp_update_plugins(): null { return null; }
 function wp_generate_attachment_metadata(): array { return array(); }
 function wp_create_user(): int { return 1; }
+function get_post_types(): array { return array(); }
+function __( string $text ): string { return $text; }
+function esc_html__( string $text ): string { return $text; }
+function get_taxonomies(): array { return array(); }
+function get_object_taxonomies(): array { return array(); }
+function get_option( string $name, $default = false ) { return $default; }
+function wp_register_ability( string $name, array $args ): void {
+	$GLOBALS['registered_abilities'][ $name ] = $args;
+}
 
 class Plugin_Upgrader {}
 class WP_Ajax_Upgrader_Skin {}
 class WP_Error {}
 
 require dirname( __DIR__ ) . '/mcp-expose-abilities.php';
+
+if ( function_exists( 'get_current_screen' ) ) {
+	throw new RuntimeException( 'Loading the plugin pulled in WordPress admin screens before registration.' );
+}
+
+mcp_register_content_abilities();
 
 if ( ! function_exists( 'get_current_screen' ) ) {
 	throw new RuntimeException( 'The WordPress Screen API was not loaded for an out-of-admin plugin update request.' );

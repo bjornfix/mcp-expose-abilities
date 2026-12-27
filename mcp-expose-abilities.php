@@ -3,7 +3,7 @@
  * Plugin Name: MCP Expose Abilities
  * Plugin URI: https://devenia.com/plugins/mcp-expose-abilities/
  * Description: Core WordPress abilities for MCP. Content, menus, users, media, widgets, plugins, options, and system management. Add-on plugins available for Elementor, GeneratePress, Cloudflare, and filesystem operations.
- * Version: 3.0.116
+ * Version: 3.0.117
  * Author: basicus
  * Author URI: https://profiles.wordpress.org/basicus/
  * License: GPL-2.0+
@@ -1379,44 +1379,10 @@ function mcp_expose_release_post_write_lock( int $post_id, string $token ): void
 // ============================================================================
 
 // ============================================================================
-// Centralized WordPress Admin Include Guards
-// Prevents redundant require_once calls throughout the file.
-// ============================================================================
-if ( ! function_exists( 'WP_Filesystem' ) ) {
-	require_once ABSPATH . 'wp-admin/includes/file.php';
-}
-if ( ! function_exists( 'plugins_api' ) ) {
-	require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
-}
-if ( ! class_exists( 'Plugin_Upgrader', false ) ) {
-	require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-}
-if ( ! class_exists( 'WP_Ajax_Upgrader_Skin', false ) ) {
-	require_once ABSPATH . 'wp-admin/includes/class-wp-ajax-upgrader-skin.php';
-}
-if ( ! function_exists( 'activate_plugin' ) ) {
-	require_once ABSPATH . 'wp-admin/includes/plugin.php';
-}
-if ( ! function_exists( 'wp_update_plugins' ) ) {
-	require_once ABSPATH . 'wp-includes/update.php';
-}
-if ( ! function_exists( 'get_current_screen' ) ) {
-	require_once ABSPATH . 'wp-admin/includes/screen.php';
-}
-if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
-	require_once ABSPATH . 'wp-admin/includes/media.php';
-	require_once ABSPATH . 'wp-admin/includes/image.php';
-}
-if ( ! function_exists( 'wp_create_user' ) ) {
-	require_once ABSPATH . 'wp-admin/includes/user.php';
-}
-// ============================================================================
-
-// ============================================================================
 // PLUGIN CONSTANTS
 // ============================================================================
 define('MCP_TEXT_DOMAIN', 'mcp-expose-abilities');
-define('MCP_VERSION', '3.0.115');
+define( 'MCP_VERSION', '3.0.117' );
 
 // ============================================================================
 // REUSABLE SCHEMA DEFINITIONS
@@ -3542,6 +3508,36 @@ function mcp_expose_get_current_application_password(): ?array {
  * Register content management abilities.
  */
 function mcp_register_content_abilities(): void {
+	// Load native administration helpers only when WordPress builds the ability registry.
+	if ( ! function_exists( 'WP_Filesystem' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+	}
+	if ( ! function_exists( 'plugins_api' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+	}
+	if ( ! class_exists( 'Plugin_Upgrader', false ) ) {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+	}
+	if ( ! class_exists( 'WP_Ajax_Upgrader_Skin', false ) ) {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-ajax-upgrader-skin.php';
+	}
+	if ( ! function_exists( 'activate_plugin' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+	if ( ! function_exists( 'wp_update_plugins' ) ) {
+		require_once ABSPATH . 'wp-includes/update.php';
+	}
+	if ( ! function_exists( 'get_current_screen' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/screen.php';
+	}
+	if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+	}
+	if ( ! function_exists( 'wp_create_user' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+	}
+
 	// =========================================================================
 	// POSTS - List
 	// =========================================================================

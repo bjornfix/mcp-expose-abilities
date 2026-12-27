@@ -1,7 +1,8 @@
 <?php
 /** Exercise native update batching without invoking any sender or updater. */
-if ( 'dev.devenia.com' !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
-	throw new RuntimeException( 'Authorized dev fixture only.' );
+$fixture_url = getenv( 'MCP_TEST_SITE_URL' );
+if ( ! $fixture_url || untrailingslashit( $fixture_url ) !== untrailingslashit( home_url() ) ) {
+	throw new RuntimeException( 'Set MCP_TEST_SITE_URL to the authorized test site URL.' );
 }
 require_once $args[0] . '/includes/update-notifications.php';
 require_once ABSPATH . 'wp-admin/includes/class-wp-automatic-updater.php';

@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PLUGINS_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-CLI_CALL="${CLI_CALL:-${PLUGINS_ROOT}/scripts/staging-wp-cli-call-ability.sh}"
+: "${CLI_CALL:?Set CLI_CALL to the test site ability runner}"
 PAGE_ID=""
 ORIGINAL_CONTENT='<!-- wp:paragraph --><p>Original atomic content.</p><!-- /wp:paragraph -->'
 REPLACEMENT_CONTENT='<!-- wp:paragraph --><p>This must not persist.</p><!-- /wp:paragraph -->'

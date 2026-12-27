@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WORKSPACE_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
-PROXY_DIR="${PROXY_DIR:-${WORKSPACE_ROOT}/wordpress-mcp-proxy}"
-VPS="${VPS:-hetzner-vps}"
-DEV_PATH="${DEV_PATH:-/var/www/dev.devenia.com}"
+: "${PROXY_DIR:?Set PROXY_DIR to the proxy checkout}"
+: "${SITE:?Set SITE to the test site alias}"
+: "${VPS:?Set VPS to the test site SSH host}"
+: "${DEV_PATH:?Set DEV_PATH to the test WordPress directory}"
+[[ $VPS != -* && $DEV_PATH == /* && $DEV_PATH != *"'"* ]] || exit 2
 INVALID_TEMPLATE="legacy-removed-theme-template.php"
 ORIGINAL_CONTENT='<p><a href="https://example.com/">Plain text</a></p>'
 EXPECTED_CONTENT='<p>Plain text</p>'
@@ -27,7 +27,7 @@ trap cleanup EXIT
 run_ability() {
 	local ability="$1"
 	local params="$2"
-	(cd "$PROXY_DIR" && npm run --silent http:call -- execute_ability --site dev --ability "$ability" --params "$params")
+	(cd "$PROXY_DIR" && npm run --silent http:call -- execute_ability --site "$SITE" --ability "$ability" --params "$params")
 }
 
 post_output="$(run_ability content/patch-post "{\"id\":$POST_ID,\"find\":\"<a href=\\\"https://example.com/\\\">Plain text</a>\",\"replace\":\"Plain text\"}")"

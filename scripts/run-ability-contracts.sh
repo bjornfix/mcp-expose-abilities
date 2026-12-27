@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SITE="${SITE:-gmekka}"
-POST_ID="${POST_ID:-36148}"
+: "${SITE:?Set SITE to the test site alias}"
+: "${POST_ID:?Set POST_ID to a disposable test post ID}"
 MENU_ID="${MENU_ID:-}"
 MENU_POST_ID="${MENU_POST_ID:-$POST_ID}"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WORKSPACE_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
-PROXY_DIR="${PROXY_DIR:-${WORKSPACE_ROOT}/wordpress-mcp-proxy}"
+[[ $POST_ID =~ ^[1-9][0-9]*$ && $MENU_POST_ID =~ ^[1-9][0-9]*$ && ( -z $MENU_ID || $MENU_ID =~ ^[1-9][0-9]*$ ) ]] || {
+  printf 'Supply positive integer fixture IDs.\n' >&2
+  exit 2
+}
+: "${PROXY_DIR:?Set PROXY_DIR to the proxy checkout}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 TEST_TITLE="MCP Guard Contract Test ${STAMP}"
 MENU_TEST_TITLE="MCP Menu Contract ${STAMP}"
