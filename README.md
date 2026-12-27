@@ -8,7 +8,7 @@ Give an AI assistant WordPress tools it can use to finish real site work: inspec
 [![PHP](https://img.shields.io/badge/PHP-8.0%2B-purple.svg)](https://www.php.net/)
 
 **Stable tag:** 3.0.117<br>
-**Tested up to:** 7.1<br>
+**Tested up to:** 7.2<br>
 **License:** GPL-2.0-or-later<br>
 **Tags:** mcp, ai, automation, content, rest-api
 

@@ -2,7 +2,7 @@
 Contributors: basicus
 Tags: mcp, ai, automation, content, rest-api
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 3.0.117
 Requires PHP: 8.0
 License: GPLv2 or later
@@ -21,7 +21,7 @@ Under Settings > General, you can skip confirmation emails for successful automa
 = Compatibility =
 
 * Requires WordPress 6.9 or newer
-* Tested up to WordPress 7.1
+* Tested up to WordPress 7.2
 * Requires PHP 8.0 or newer
 * Gutenberg block-content writes require MCP Abilities Block Editor for syntax checks. These checks do not replace validation in the native Gutenberg editor.
 
