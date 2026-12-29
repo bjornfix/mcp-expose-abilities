@@ -2,19 +2,19 @@
 
 Give an AI assistant WordPress tools it can use to finish real site work: inspect pages, correct selected content, organise media, update menus and check installed plugins.
 
-[![Release 3.0.117](https://img.shields.io/badge/release-3.0.117-blue.svg)](https://downloads.devenia.com/mcp-expose-abilities.zip)
+[![Release 3.0.118](https://img.shields.io/badge/release-3.0.118-blue.svg)](https://downloads.devenia.com/mcp-expose-abilities.zip)
 [![License](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)
 [![WordPress](https://img.shields.io/badge/WordPress-6.9%2B-blue.svg)](https://wordpress.org/)
 [![PHP](https://img.shields.io/badge/PHP-8.0%2B-purple.svg)](https://www.php.net/)
 
-**Stable tag:** 3.0.117<br>
+**Stable tag:** 3.0.118<br>
 **Tested up to:** 7.2<br>
 **License:** GPL-2.0-or-later<br>
 **Tags:** mcp, ai, automation, content, rest-api
 
 ## What It Does
 
-MCP Expose Abilities supplies 87 WordPress operations through the WordPress Abilities API. With WordPress MCP Adapter and a compatible authenticated client, your assistant can read the site's actual records and make the changes you request.
+MCP Expose Abilities supplies 88 WordPress operations through the WordPress Abilities API. With WordPress MCP Adapter and a compatible authenticated client, your assistant can read the site's actual records and make the changes you request.
 
 For example, ask it to find a named set of articles, inspect their contact details, and turn the selected phone numbers into clickable links. The assistant can read each result back and report which pages changed. The plugin supplies the operations; your client handles the conversation, task selection and review.
 
@@ -59,7 +59,7 @@ Each operation has a name, an input definition and a permission check. Content, 
 
 | Plugin | Abilities | Role |
 |---|---|---|
-| **MCP Expose Abilities** (core) | 87 | Supplies the WordPress content, media, menu and administration operations listed below |
+| **MCP Expose Abilities** (core) | 88 | Supplies the WordPress content, media, menu and administration operations listed below |
 
 WordPress MCP Adapter carries requests from the client to WordPress. The Abilities API registers and executes the operations. This plugin provides the core WordPress tools. Add-ons supply operations for specific builders or plugins; their own documentation defines their current coverage.
 
@@ -93,9 +93,9 @@ MCP transport access defaults to the WordPress `manage_options` capability. Each
 
 If discovery fails, check authentication and the adapter connection first. If one operation fails, inspect its required input, permissions and dependencies. A working read proves that connection for that operation; it does not prove that every write or add-on is available.
 
-## Core Plugin Abilities (87)
+## Core Plugin Abilities (88)
 
-### Content Management (27)
+### Content Management (28)
 
 | Ability | Description |
 |---------|-------------|
@@ -111,6 +111,7 @@ If discovery fails, check authentication and the adapter connection first. If on
 | `content/get-page` | Get single page by ID or slug |
 | `content/create-page` | Create new page, including `featured_image_id` |
 | `content/update-page` | Update an existing page, including guarded or explicit full-rebuild content replacement and `featured_image_id` |
+| `content/get-discussion-status` | Check saved comment and ping settings, current WordPress decisions and defaults without saving content |
 | `content/update-discussion-status` | Open or close comments and pings for posts/pages |
 | `content/delete-page` | Delete page |
 | `content/patch-page` | Find/replace in page content |
@@ -342,6 +343,12 @@ wp plugin install mcp-expose-abilities.zip --activate
 ```
 
 ## Recent Changes
+
+### 3.0.118
+
+Use `content/get-discussion-status` with `{"ids":[12,34]}` to inspect 1 to 100 distinct IDs. Each editable item returns its stored `comment_status` and `ping_status` alongside `comments_open` and `pings_open` for the current request. WordPress filters can change these decisions. Check the public page separately for what visitors see.
+
+The response lists missing and inaccessible IDs together under `unavailable`. The `defaults` list covers viewable post types that support comments and that you can edit. This check leaves content and modification dates untouched.
 
 ### 3.0.117
 

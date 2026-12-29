@@ -3,7 +3,7 @@
  * Plugin Name: MCP Expose Abilities
  * Plugin URI: https://devenia.com/plugins/mcp-expose-abilities/
  * Description: Core WordPress abilities for MCP. Content, menus, users, media, widgets, plugins, options, and system management. Add-on plugins available for Elementor, GeneratePress, Cloudflare, and filesystem operations.
- * Version: 3.0.117
+ * Version: 3.0.118
  * Author: basicus
  * Author URI: https://profiles.wordpress.org/basicus/
  * License: GPL-2.0+
@@ -1359,6 +1359,7 @@ function mcp_expose_release_post_write_lock( int $post_id, string $token ): void
 //   meta/get-post-meta                  - Read explicit post meta fields
 //   meta/update-post-meta               - Update post meta fields
 //   meta/delete-post-meta               - Delete post meta fields
+//   content/get-discussion-status       - Read saved and effective comment and ping settings
 //   content/update-discussion-status    - Open/close comments and pings
 //
 // PLUGINS
@@ -1382,7 +1383,7 @@ function mcp_expose_release_post_write_lock( int $post_id, string $token ): void
 // PLUGIN CONSTANTS
 // ============================================================================
 define('MCP_TEXT_DOMAIN', 'mcp-expose-abilities');
-define( 'MCP_VERSION', '3.0.117' );
+define( 'MCP_VERSION', '3.0.118' );
 
 // ============================================================================
 // REUSABLE SCHEMA DEFINITIONS
@@ -5476,6 +5477,113 @@ function mcp_register_content_abilities(): void {
 					'readonly'    => false,
 					'destructive' => false,
 					'idempotent'  => false,
+				),
+			),
+		)
+	);
+
+	// =========================================================================
+	// CONTENT - Read Discussion Status
+	// =========================================================================
+	wp_register_ability(
+		'content/get-discussion-status',
+		array(
+			'label'               => 'Get Discussion Status',
+			'description'         => 'Check saved comment and ping settings and the current WordPress filters for 1–100 editable IDs. Includes defaults for viewable comment-supporting post types you can edit. No content or comment text is returned.',
+			'category'            => 'site',
+			'input_schema'        => array(
+				'type'                 => 'object',
+				'required'             => array( 'ids' ),
+				'properties'           => array(
+					'ids' => array(
+						'type'        => 'array',
+						'items'       => array( 'type' => 'integer', 'minimum' => 1 ),
+						'minItems'    => 1,
+						'maxItems'    => 100,
+						'uniqueItems' => true,
+					),
+				),
+				'additionalProperties' => false,
+			),
+			'output_schema'       => array(
+				'type'       => 'object',
+				'required'   => array( 'items', 'unavailable', 'defaults' ),
+				'properties' => array(
+					'items'       => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'id'             => array( 'type' => 'integer' ),
+								'post_type'      => array( 'type' => 'string' ),
+								'comment_status' => array( 'type' => 'string' ),
+								'ping_status'    => array( 'type' => 'string' ),
+								'comments_open'  => array( 'type' => 'boolean' ),
+								'pings_open'     => array( 'type' => 'boolean' ),
+							),
+						),
+					),
+					'unavailable' => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'integer' ),
+					),
+					'defaults'    => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'post_type'      => array( 'type' => 'string' ),
+								'comment_status' => array( 'type' => 'string' ),
+								'ping_status'    => array( 'type' => 'string' ),
+							),
+						),
+					),
+				),
+			),
+			'execute_callback'    => static function ( array $input ): array {
+				$items       = array();
+				$unavailable = array();
+				$defaults    = array();
+
+				foreach ( wp_parse_id_list( $input['ids'] ) as $id ) {
+					$post = get_post( $id );
+					// Do not distinguish an inaccessible record from a missing one.
+					if ( ! $post || ! current_user_can( 'edit_post', $id ) ) {
+						$unavailable[] = (int) $id;
+						continue;
+					}
+					$items[] = array(
+						'id'             => (int) $post->ID,
+						'post_type'      => $post->post_type,
+						'comment_status' => $post->comment_status,
+						'ping_status'    => $post->ping_status,
+						'comments_open'  => (bool) comments_open( $post ),
+						'pings_open'     => (bool) pings_open( $post ),
+					);
+				}
+
+				foreach ( get_post_types_by_support( 'comments' ) as $name ) {
+					$type = get_post_type_object( $name );
+					if ( empty( $type->cap->edit_posts ) || ! is_post_type_viewable( $type ) || ! current_user_can( $type->cap->edit_posts ) ) {
+						continue;
+					}
+					$defaults[] = array(
+						'post_type'      => $name,
+						'comment_status' => get_default_comment_status( $name ),
+						'ping_status'    => get_default_comment_status( $name, 'pingback' ),
+					);
+				}
+
+				return compact( 'items', 'unavailable', 'defaults' );
+			},
+			'permission_callback' => static function (): bool {
+				return current_user_can( 'edit_posts' ) || current_user_can( 'edit_pages' );
+			},
+			'meta'                => array(
+				'annotations' => array(
+					'readonly'    => true,
+					'destructive' => false,
+					'idempotent'  => true,
 				),
 			),
 		)

@@ -3,7 +3,7 @@ Contributors: basicus
 Tags: mcp, ai, automation, content, rest-api
 Requires at least: 6.9
 Tested up to: 7.2
-Stable tag: 3.0.117
+Stable tag: 3.0.118
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -55,6 +55,9 @@ Install add-ons only when your site actually uses that product:
 * Store Locator: mcp-abilities-store-locator
 
 == Changelog ==
+
+= 3.0.118 =
+* Check saved and effective comment and ping settings with `content/get-discussion-status`. Inspect up to 100 editable IDs at a time without saving posts, pages or attachments.
 
 = 3.0.117 =
 * Regular page requests skip WordPress administration libraries until a tool needs the Abilities API. Plugin updates still load the native screen and installer functions outside the dashboard.
